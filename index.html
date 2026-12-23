@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日文 N5 單字漫畫館｜JLPT N5 主題分類與多題型測驗</title>
+  <meta name="description" content="專為台灣日文初學者設計的 JLPT N5 800 核心單字學習 App：依 12 大生活主題分類，附東京音調核、可切換振假名（Furigana）與羅馬拼音、實戰例句漫畫、清亮慢速日文發音與 5 種非拼字檢定題型。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23FFE4EC' stroke='%231C1917' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E" />
+  <link rel="preload" as="image" href="assets/shiba-avatar.webp" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="hero-card">
+      <div class="hero-grid">
+        <div class="hero-main">
+          <div class="hero-top-row">
+            <div class="brand-wrap">
+              <h1 class="brand-title">🌸 日文 N5 單字漫畫館</h1>
+              <span class="edition-tag" id="headerCountBadge">JLPT N5 · 載入中…</span>
+            </div>
+            <nav class="mode-nav" aria-label="主要功能切換">
+              <button id="btnModeTopics" type="button" class="comic-btn btn-nav active">🗂️ 主題總覽</button>
+              <button id="btnModeStudy" type="button" class="comic-btn btn-nav">📖 漫畫字卡</button>
+              <button id="btnModeQuiz" type="button" class="comic-btn btn-nav">🎯 N5 測驗</button>
+              <button id="btnOpenVoice" type="button" class="comic-btn btn-tool">🎙️ 日語語音</button>
+              <button id="btnOpenBackup" type="button" class="comic-btn btn-tool">💾 備份</button>
+            </nav>
+          </div>
+          <p class="hero-subtitle">
+            收錄 <strong>JLPT N5 完整 800 核心單字</strong>，涵蓋 <strong>12 大日本生活主題</strong>、東京音調核（⓪①②）、可一鍵開關的 <strong>振假名與羅馬拼音</strong>、清亮慢速日文朗讀與 <strong>5 種非拼字檢定題型＋綜合混考</strong>。
+          </p>
+        </div>
+        <div class="hero-art">
+          <img src="assets/hero-banner.webp" alt="小柴與戴頭巾黃色小雞在櫻花和室書桌一起學日文的漫畫插畫" width="629" height="333" />
+        </div>
+      </div>
+
+      <!-- Progress Strip -->
+      <div class="progress-strip">
+        <div class="stat-pills">
+          <span class="stat-item">📚 N5 字庫 <strong id="statTotal">0</strong></span>
+          <span class="stat-item">⭐ 收藏 <strong id="statFav" class="num-amber">0</strong></span>
+          <span class="stat-item">📌 需練習 <strong id="statPractice" class="num-coral">0</strong></span>
+          <span class="stat-item">✅ 已學會 <strong id="statMastered" class="num-teal">0</strong></span>
+        </div>
+        <div class="progress-meter-wrap" aria-label="總學習進度">
+          <div class="progress-track">
+            <div id="progressBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <span id="progressPct" class="progress-pct">0%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- VIEW 1: TOPICS HUB -->
+    <section id="topicsView" class="view-section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">🗂️ 12 大日文 N5 生活主題</h2>
+          <p class="section-desc">挑選主題開始背單字，或直接點「測驗主題」練習漢字讀音、聽力與例句！</p>
+        </div>
+        <div class="tier-quick-bar" id="topicHubPosBar" role="group" aria-label="依詞性篩選主題字數">
+          <button type="button" class="tier-chip active" data-hub-pos="ALL">全部（800）</button>
+          <button type="button" class="tier-chip" data-hub-pos="名詞">名詞</button>
+          <button type="button" class="tier-chip" data-hub-pos="動詞">動詞</button>
+          <button type="button" class="tier-chip" data-hub-pos="形容詞">形容詞</button>
+          <button type="button" class="tier-chip" data-hub-pos="外來語">外來語</button>
+          <button type="button" class="tier-chip" data-hub-pos="副詞・句構">副詞・句構</button>
+        </div>
+      </div>
+      <div id="topicsGrid" class="topics-grid">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- VIEW 2: STUDY VIEW -->
+    <main id="studyView" class="view-section hidden">
+      <section class="filter-panel">
+        <div class="filter-row-top">
+          <div class="search-wrap">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="搜尋漢字、平假名、羅馬拼音或中文（例如：高校、ありがとう、taberu、電車）"
+              class="search-input"
+              autocomplete="off"
+            />
+          </div>
+          <div class="filter-toggles">
+            <button id="btnToggleFurigana" type="button" class="comic-btn btn-chip active-sakura" title="切換顯示／隱藏漢字上方平假名注音">あ 振假名</button>
+            <button id="btnToggleRomaji" type="button" class="comic-btn btn-chip active" title="切換顯示／隱藏羅馬拼音">abc 拼音</button>
+            <button id="btnFilterUnmastered" type="button" class="comic-btn btn-chip active" title="自動跳過已標記學會、需練習或收藏的單字">⏭️ 跳過已標記</button>
+            <button id="btnFilterPractice" type="button" class="comic-btn btn-chip">📌 需練習</button>
+            <button id="btnFilterFav" type="button" class="comic-btn btn-chip">⭐ 收藏</button>
+            <button id="btnToggleLayout" type="button" class="comic-btn btn-chip btn-sky" title="切換單張精讀或每頁 6 張列表">📋 改看列表</button>
+          </div>
+        </div>
+
+        <div class="filter-row-selects">
+          <div class="tier-pills" id="posTabs" role="tablist" aria-label="詞性分類">
+            <!-- Populated dynamically -->
+          </div>
+          <div class="select-group">
+            <label class="select-label" for="topicSelect">🗂️ 主題</label>
+            <select id="topicSelect" class="comic-select"></select>
+          </div>
+          <button id="btnQuizCurrentFilter" type="button" class="comic-btn btn-accent-sm" title="用目前篩選出的單字直接測驗">🎯 測驗此範圍</button>
+        </div>
+      </section>
+
+      <!-- Cards Container -->
+      <div id="cardsGrid" class="cards-single">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="empty-card hidden">
+        <img src="assets/chick-avatar.webp" alt="黃色小雞頭像" class="empty-avatar" width="96" height="96" />
+        <p class="empty-title">啾？找不到符合條件的 N5 單字！</p>
+        <p class="empty-desc">試著清空搜尋關鍵字、關閉「跳過已標記」，或切回全部主題。</p>
+        <button id="btnResetFilters" type="button" class="comic-btn btn-primary">重設篩選條件</button>
+      </div>
+
+      <!-- Pager Bar -->
+      <div id="pagerBar" class="pager-bar">
+        <div class="pager-actions">
+          <button id="btnPrev" type="button" class="comic-btn btn-white-sm">← 上一個</button>
+          <button id="btnNext" type="button" class="comic-btn btn-primary-sm">下一個 →</button>
+          <button id="btnRandom" type="button" class="comic-btn btn-white-sm" title="隨機抽一個單字">🎲 隨機</button>
+        </div>
+        <div class="pager-meta">
+          <span id="resultSummary">第 1 / 800 字</span>
+          <label class="jump-label">
+            <span>跳至</span>
+            <input id="jumpInput" type="number" min="1" value="1" class="jump-input" />
+          </label>
+          <span class="kbd-hint">（支援鍵盤 ← → 翻頁）</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- VIEW 3: MULTI-TYPE QUIZ VIEW (NO SPELLING) -->
+    <section id="quizView" class="view-section hidden">
+      <!-- Quiz Setup Screen -->
+      <div id="quizSetupCard" class="comic-panel">
+        <div class="panel-header halftone-sakura">
+          <div>
+            <h2 class="panel-title">🎯 JLPT N5 多題型測驗（免打字・免拼字）</h2>
+            <p class="panel-sub">對標日檢文字語彙與聽力題型，全部為四選一選擇題，答錯自動收入「📌 需練習」！</p>
+          </div>
+          <img src="assets/chick-avatar.webp" alt="小雞考官" class="header-mini-avatar" width="52" height="52" />
+        </div>
+
+        <div class="quiz-setup-body">
+          <div class="setup-block">
+            <h3 class="setup-label">1. 選擇測驗題型（全部皆為選擇題，不考手寫或打字拼字）</h3>
+            <div class="quiz-type-grid" id="quizTypeGrid">
+              <button type="button" class="quiz-type-card active" data-qtype="mixed">
+                <span class="qtype-icon">🎲</span>
+                <span class="qtype-name">綜合混考（推薦）</span>
+                <span class="qtype-desc">隨機混合漢字讀音、日翻中、中翻日、聽力與克漏字</span>
+              </button>
+              <button type="button" class="quiz-type-card" data-qtype="kanji2kana">
+                <span class="qtype-icon">🔤</span>
+                <span class="qtype-name">漢字選讀音（必考）</span>
+                <span class="qtype-desc">JLPT 第一大題模擬：看漢字選出正確平假名讀音</span>
+              </button>
+              <button type="button" class="quiz-type-card" data-qtype="jp2zh">
+                <span class="qtype-icon">📝</span>
+                <span class="qtype-name">日翻中辨義</span>
+                <span class="qtype-desc">看日文單字＋聽發音，選出正確繁體中文意思</span>
+              </button>
+              <button type="button" class="quiz-type-card" data-qtype="zh2jp">
+                <span class="qtype-icon">🇹🇼</span>
+                <span class="qtype-name">中翻日選字</span>
+                <span class="qtype-desc">看繁體中文意思與詞性，選出對應日文單字</span>
+              </button>
+              <button type="button" class="quiz-type-card" data-qtype="listening">
+                <span class="qtype-icon">🎧</span>
+                <span class="qtype-name">聽力辨字訓練</span>
+                <span class="qtype-desc">隱藏文字、播放清亮慢速日文發音，聽音選字義</span>
+              </button>
+              <button type="button" class="quiz-type-card" data-qtype="cloze">
+                <span class="qtype-icon">📖</span>
+                <span class="qtype-name">例句克漏字</span>
+                <span class="qtype-desc">真實 N5 例句挖空四選一，附中文句意提示開關</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="setup-row-2">
+            <div class="setup-block">
+              <label class="setup-label" for="quizScopePos">2. 選擇出題範圍（詞性／學習清單）</label>
+              <select id="quizScopePos" class="comic-select full-width">
+                <option value="ALL">全部 JLPT N5 字庫（800 字）</option>
+                <option value="名詞">名詞（378 字）</option>
+                <option value="動詞">動詞（121 字）</option>
+                <option value="形容詞">形容詞（97 字）</option>
+                <option value="外來語">外來語片假名（65 字）</option>
+                <option value="副詞・句構">副詞・句構（139 字）</option>
+                <option value="PRACTICE">📌 只考「需練習」錯題本</option>
+                <option value="FAV">⭐ 只考「收藏」清單</option>
+                <option value="FILTER">🔍 使用目前字卡頁的篩選結果</option>
+              </select>
+            </div>
+
+            <div class="setup-block">
+              <label class="setup-label" for="quizScopeTopic">3. 指定生活主題（可不限）</label>
+              <select id="quizScopeTopic" class="comic-select full-width"></select>
+            </div>
+          </div>
+
+          <div class="setup-footer">
+            <div class="count-picker" role="group" aria-label="題數選擇">
+              <span class="count-label">題數：</span>
+              <button type="button" class="count-btn active" data-qcount="10">10 題</button>
+              <button type="button" class="count-btn" data-qcount="20">20 題</button>
+              <button type="button" class="count-btn" data-qcount="30">30 題</button>
+            </div>
+            <div class="setup-start-wrap">
+              <span id="quizPoolInfo" class="pool-info">可用題庫：計算中…</span>
+              <button id="btnStartQuiz" type="button" class="comic-btn btn-primary btn-lg">🚀 開始 N5 測驗</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Quiz Runner Card -->
+      <div id="quizRunnerCard" class="comic-panel hidden">
+        <div class="panel-header halftone-sakura">
+          <div class="quiz-run-meta">
+            <span id="quizModeBadge" class="badge-pill badge-ink">綜合混考</span>
+            <span id="quizComboBadge" class="badge-pill badge-coral hidden">🔥 連對 0 題</span>
+          </div>
+          <div class="quiz-run-stats">
+            <span class="score-pill">得分：<strong id="quizScore">0</strong></span>
+            <span class="score-pill">進度：<strong id="quizProgress">1 / 10</strong></span>
+            <button id="btnQuitQuiz" type="button" class="comic-btn btn-white-sm">結束</button>
+          </div>
+        </div>
+        <div class="quiz-progress-bar-wrap">
+          <div id="quizProgressBar" class="quiz-progress-bar-fill" style="width: 0%"></div>
+        </div>
+        <div id="quizBody" class="quiz-body">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- JAPANESE BRIGHT VOICE SETTINGS MODAL -->
+  <div id="voiceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="voiceModalTitle" class="modal-title">🎙️ 日語清亮語音設定（ja-JP）</h3>
+        <button id="btnCloseVoice" type="button" class="comic-btn btn-close" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-desc">
+        自動優先挑選最清亮的日文女聲自然模型（如 Edge <strong>Nanami Online (Natural)</strong>、Chrome <strong>Google 日本語</strong>、Apple <strong>Kyoko</strong>），並預設慢速 <strong>0.75x</strong> 方便初學者聽清楚每個拍節。
+      </p>
+      <div class="modal-stack">
+        <div class="voice-box box-sky">
+          <span class="voice-label" style="color:#0B7285">✨ 音色清亮度快速風格</span>
+          <div class="preset-row" id="voicePresetRow" role="group" aria-label="清亮度風格">
+            <button type="button" class="tier-chip active" data-vpreset="bright">☀️ 清亮活潑 (1.12)</button>
+            <button type="button" class="tier-chip" data-vpreset="crisp">✨ 超清亮高音 (1.22)</button>
+            <button type="button" class="tier-chip" data-vpreset="standard">🎙️ 標準原音 (1.00)</button>
+          </div>
+        </div>
+        <div class="voice-box box-mint">
+          <label for="voiceMainSelect" class="voice-label label-teal">🐕 日語主聲線（單字與例句朗讀）</label>
+          <div class="voice-row">
+            <select id="voiceMainSelect" class="comic-select flex-1"></select>
+            <button id="btnTestMainVoice" type="button" class="comic-btn btn-white-sm">▶ 試聽</button>
+          </div>
+        </div>
+        <div class="voice-box box-gray">
+          <div class="rate-head">
+            <label for="voicePitchRange" class="voice-label">音色清亮度（Pitch）</label>
+            <span id="voicePitchLabel" class="rate-val">1.12</span>
+          </div>
+          <input id="voicePitchRange" type="range" min="0.9" max="1.3" step="0.02" value="1.12" class="rate-slider" />
+          <div class="rate-head" style="margin-top:8px">
+            <label for="voiceRateRange" class="voice-label">朗讀語速（單字與例句同步）</label>
+            <span id="voiceRateLabel" class="rate-val">0.75x</span>
+          </div>
+          <input id="voiceRateRange" type="range" min="0.5" max="1.15" step="0.05" value="0.75" class="rate-slider" />
+          <div class="modal-note" style="margin-top:4px">預設清亮 1.12 ＋ 慢速 0.75x，「🐢 慢速」鍵為 0.58x</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span id="voiceCountNote" class="modal-note">正在偵測瀏覽器日語聲線…</span>
+        <button id="btnResetVoice" type="button" class="comic-btn btn-white-sm">↺ 自動選最清亮日語聲線</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKUP / IMPORT PROGRESS MODAL -->
+  <div id="backupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="backupModalTitle" class="modal-title">💾 N5 學習紀錄備份與還原</h3>
+        <button id="btnCloseBackup" type="button" class="comic-btn btn-close" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-desc">
+        你的「⭐ 收藏」、「📌 需練習」與「✅ 已學會」進度會自動保存在本機瀏覽器。換裝置前可匯出 JSON 備份檔隨時還原。
+      </p>
+      <div class="backup-actions">
+        <button id="btnExportProgress" type="button" class="comic-btn btn-primary">⬇️ 匯出學習紀錄 (.json)</button>
+        <label class="comic-btn btn-mint file-btn">
+          ⬆️ 匯入還原紀錄 (.json)
+          <input id="importProgressInput" type="file" accept=".json" class="hidden" />
+        </label>
+      </div>
+      <div class="backup-danger">
+        <span class="modal-note">想全部重新開始？</span>
+        <button id="btnClearProgress" type="button" class="comic-btn btn-danger-sm">🗑️ 清空本機學習紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
