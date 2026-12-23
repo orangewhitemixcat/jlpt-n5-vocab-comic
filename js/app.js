@@ -595,13 +595,13 @@
         updateStats();
         renderCards();
       } else if (action === "speak-word") {
-        window.JaAudioEngine.speakJp(wordObj.kana || wordObj.word, { btn });
+        window.JaAudioEngine.speakJp(wordObj.kana || wordObj.word, { audioFile: wordObj.wordAudio, btn });
       } else if (action === "speak-slow") {
-        window.JaAudioEngine.speakJp(wordObj.kana || wordObj.word, { rate: 0.58, btn });
+        window.JaAudioEngine.speakJp(wordObj.kana || wordObj.word, { audioFile: wordObj.wordAudio, rate: 0.65, btn });
       } else if (action === "speak-ex1") {
-        window.JaAudioEngine.speakJp(wordObj.ex1Jp, { btn });
+        window.JaAudioEngine.speakJp(wordObj.ex1Jp, { audioFile: wordObj.ex1Audio, btn });
       } else if (action === "speak-ex2") {
-        window.JaAudioEngine.speakJp(wordObj.ex2Jp, { btn });
+        window.JaAudioEngine.speakJp(wordObj.ex2Jp, { audioFile: wordObj.ex2Audio, btn });
       }
     });
 

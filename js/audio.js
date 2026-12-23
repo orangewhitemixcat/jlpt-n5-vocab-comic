@@ -1,12 +1,17 @@
 /**
- * 日文 N5 單字漫畫館｜清亮日語語音引擎（ja-JP）
- * - 優先挑選清亮日文女聲自然模型（Nanami Online / Google 日本語 / Kyoko / O-Ren / Haruka）
- * - 預設清亮 Pitch 1.12 ＋ 慢速 0.75x（慢速鈕 0.58x），清晰不低沉
+ * 日文 N5 單字漫畫館｜真人日語 MP3 ＋ 瀏覽器日語 TTS 雙軌引擎
+ * - 預設（mp3-audio）：直接播放 NHK / 新明解真人東京腔單字 MP3 與 VOICEPEAK 清亮日語例句 MP3，
+ *   完全不依賴系統是否安裝日文語音包，絕不會出現中文語音誤唸！
+ * - 備援／選用（browser-tts）：僅在偵測到真正的 ja-JP 聲線時才使用瀏覽器語音，絕不降級為中文語音。
  */
 (function () {
-  const STORAGE_VOICE_PREF = "jlptN5Comic_voicePref_v1";
-  const DEFAULT_RATE = 0.75;
+  const STORAGE_VOICE_PREF = "jlptN5Comic_voicePref_v2";
+  const DEFAULT_RATE = 0.85;
   const DEFAULT_PITCH = 1.12;
+  const DEFAULT_ENGINE = "mp3-audio";
+
+  const MEDIA_BASE_RAW = "https://raw.githubusercontent.com/5mdld/anki-jlpt-decks/main/deck-source/medias/";
+  const SAMPLE_MP3 = "voicepeak-2732a5793ffe4e41-260118.mp3"; // 妹は高校に通っています
 
   const PRESETS = {
     bright: { pitch: 1.12 },
@@ -14,12 +19,19 @@
     standard: { pitch: 1.0 },
   };
 
+  let activeAudioEl = null;
   let availableJaVoices = [];
   let voicePrefs = loadVoicePrefs();
   let toastFn = () => {};
 
   function defaultPrefs() {
-    return { mainURI: "", rate: DEFAULT_RATE, pitch: DEFAULT_PITCH, preset: "bright" };
+    return {
+      mainURI: "",
+      rate: DEFAULT_RATE,
+      pitch: DEFAULT_PITCH,
+      engine: DEFAULT_ENGINE,
+      preset: "bright",
+    };
   }
 
   function loadVoicePrefs() {
@@ -39,6 +51,11 @@
 
   function stopSpeech() {
     try {
+      if (activeAudioEl) {
+        activeAudioEl.pause();
+        activeAudioEl.currentTime = 0;
+        activeAudioEl = null;
+      }
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -65,15 +82,12 @@
     if (name.includes("neural") || name.includes("online")) score += 90;
     if (name.includes("premium") || name.includes("enhanced") || name.includes("siri")) score += 80;
 
-    // 清亮日文女聲清單（Edge / Chrome / Apple / Windows / Android）
     if (name.includes("nanami")) score += 95;
     if (name.includes("google 日本語") || name.includes("google japanese")) score += 90;
     if (["kyoko", "o-ren", "haruka", "sayaka", "ayumi", "mayu", "shiori", "aoi", "ja-jp-x-jab", "ja-jp-x-jac"].some((k) => name.includes(k))) {
       score += 70;
     }
     if (name.includes("female")) score += 35;
-
-    // 降低低沉男聲權重
     if (["keita", "otoya", "ichiro", "hattori", "daichi", "naoki", "male", "ja-jp-x-jad", "ja-jp-x-htm"].some((k) => name.includes(k))) {
       score -= 60;
     }
@@ -82,7 +96,7 @@
     return score;
   }
 
-  function getSelectedVoice() {
+  function getSelectedJaVoice() {
     if (!availableJaVoices.length) return null;
     if (voicePrefs.mainURI) {
       const found = availableJaVoices.find((v) => v.voiceURI === voicePrefs.mainURI);
@@ -91,23 +105,58 @@
     return availableJaVoices[0];
   }
 
-  function speakJp(text, opts = {}) {
-    const cleaned = cleanJpForSpeech(text);
-    if (!cleaned) {
-      toastFn("沒有可朗讀的日文內容");
-      return;
-    }
-    if (!("speechSynthesis" in window)) {
-      toastFn("目前瀏覽器不支援日文語音朗讀，建議使用 Edge / Chrome / Safari");
-      return;
-    }
-    stopSpeech();
+  function playMp3File(fileName, opts = {}) {
+    return new Promise((resolve) => {
+      if (!fileName) {
+        resolve(false);
+        return;
+      }
+      const url = MEDIA_BASE_RAW + encodeURIComponent(fileName);
+      const audio = new Audio(url);
+      if ("preservesPitch" in audio) audio.preservesPitch = true;
+      const targetRate = Number(opts.rate || voicePrefs.rate || DEFAULT_RATE);
+      audio.playbackRate = Math.max(0.55, Math.min(1.25, targetRate));
+      activeAudioEl = audio;
 
-    const chosen = getSelectedVoice();
+      if (opts.btn) opts.btn.classList.add("pulse-ring");
+
+      const cleanup = () => {
+        if (activeAudioEl === audio) activeAudioEl = null;
+        if (opts.btn) opts.btn.classList.remove("pulse-ring");
+      };
+
+      audio.onended = () => {
+        cleanup();
+        resolve(true);
+      };
+      audio.onerror = () => {
+        cleanup();
+        resolve(false);
+      };
+
+      audio.play().catch(() => {
+        cleanup();
+        resolve(false);
+      });
+    });
+  }
+
+  function speakBrowserJaTTS(text, opts = {}) {
+    const cleaned = cleanJpForSpeech(text);
+    if (!cleaned) return false;
+    if (!("speechSynthesis" in window)) return false;
+
+    const chosen = getSelectedJaVoice();
+    // 關鍵保護：若裝置完全沒有 ja-JP 聲線，絕不讓系統改用中文語音亂唸！
+    if (!chosen) {
+      toastFn("你的裝置未安裝日語系統語音包，請維持使用「🎧 NHK/VOICEPEAK 日語音檔」模式！");
+      return false;
+    }
+
     const utter = new SpeechSynthesisUtterance(cleaned);
-    utter.lang = (chosen && chosen.lang) || "ja-JP";
-    if (chosen) utter.voice = chosen;
-    utter.rate = opts.rate || voicePrefs.rate || DEFAULT_RATE;
+    utter.voice = chosen;
+    utter.lang = chosen.lang || "ja-JP";
+    utter.rate = Number(opts.rate || voicePrefs.rate || DEFAULT_RATE);
     utter.pitch = Math.max(0.85, Math.min(1.32, Number(voicePrefs.pitch || DEFAULT_PITCH)));
 
     if (opts.btn) {
@@ -116,6 +165,31 @@
       utter.onerror = () => opts.btn.classList.remove("pulse-ring");
     }
     window.speechSynthesis.speak(utter);
+    return true;
+  }
+
+  async function speakJp(text, opts = {}) {
+    stopSpeech();
+
+    const useMp3First = voicePrefs.engine !== "browser-tts";
+    if (useMp3First && opts.audioFile) {
+      const ok = await playMp3File(opts.audioFile, opts);
+      if (ok) return;
+    }
+
+    // 若使用者選 browser-tts，或 MP3 載入失敗時，先檢查是否有真正的日語聲線
+    if (availableJaVoices.length > 0) {
+      speakBrowserJaTTS(text, opts);
+      return;
+    }
+
+    // 若沒裝日語系統聲線，但有 MP3 檔則強制播放 MP3
+    if (opts.audioFile) {
+      const ok = await playMp3File(opts.audioFile, opts);
+      if (ok) return;
+    }
+
+    toastFn("音檔載入中或網路連線不穩，請再點一次發音鈕試試！");
   }
 
   function escapeHtml(str) {
@@ -128,6 +202,9 @@
   }
 
   function syncControlsUI() {
+    document.querySelectorAll("#voiceEngineRow [data-vengine]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-vengine") === voicePrefs.engine);
+    });
     document.querySelectorAll("#voicePresetRow [data-vpreset]").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-vpreset") === voicePrefs.preset);
     });
@@ -148,11 +225,12 @@
   }
 
   function refreshVoiceList() {
-    if (!("speechSynthesis" in window)) return;
-    const raw = window.speechSynthesis.getVoices() || [];
-    availableJaVoices = raw
-      .filter((v) => (v.lang || "").toLowerCase().startsWith("ja"))
-      .sort((a, b) => scoreBrightJaVoice(b) - scoreBrightJaVoice(a));
+    if ("speechSynthesis" in window) {
+      const raw = window.speechSynthesis.getVoices() || [];
+      availableJaVoices = raw
+        .filter((v) => (v.lang || "").toLowerCase().startsWith("ja"))
+        .sort((a, b) => scoreBrightJaVoice(b) - scoreBrightJaVoice(a));
+    }
 
     const note = document.getElementById("voiceCountNote");
     const sel = document.getElementById("voiceMainSelect");
@@ -160,8 +238,8 @@
     if (!sel) return;
 
     if (!availableJaVoices.length) {
-      if (note) note.textContent = "目前未偵測到系統日語聲線，將使用瀏覽器預設 ja-JP 發音。";
-      sel.innerHTML = '<option value="">系統預設日語發音 (ja-JP)</option>';
+      if (note) note.textContent = "本裝置未安裝系統日語聲線，已自動啟用 NHK/VOICEPEAK 日語 MP3 音檔！";
+      sel.innerHTML = '<option value="">（裝置未安裝日語 TTS，已使用線上日語 MP3）</option>';
       return;
     }
 
@@ -174,7 +252,7 @@
       })
       .join("");
     sel.value = voicePrefs.mainURI || availableJaVoices[0].voiceURI;
-    if (note) note.textContent = `已偵測 ${availableJaVoices.length} 個日語聲線（已優先排入清亮女聲）`;
+    if (note) note.textContent = `已啟用 NHK/VOICEPEAK 日語音檔（另偵測到 ${availableJaVoices.length} 個系統日語聲線）`;
   }
 
   function initAudioUI(onToast) {
@@ -197,6 +275,20 @@
       if (e.target === modal) modal.classList.add("hidden");
     });
 
+    document.getElementById("voiceEngineRow").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-vengine]");
+      if (!btn) return;
+      const mode = btn.getAttribute("data-vengine");
+      if (mode === "browser-tts" && availableJaVoices.length === 0) {
+        toastFn("你的裝置沒有安裝日語語音包，建議維持使用「NHK/VOICEPEAK 日語音檔」！");
+        return;
+      }
+      voicePrefs.engine = mode;
+      saveVoicePrefs();
+      syncControlsUI();
+      toastFn(mode === "mp3-audio" ? "已切換為 NHK/VOICEPEAK 真人日語音檔 🎧" : "已切換為瀏覽器日語 TTS 🗣️");
+    });
+
     document.getElementById("voicePresetRow").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-vpreset]");
       if (!btn) return;
@@ -206,7 +298,7 @@
       voicePrefs.pitch = PRESETS[key].pitch;
       saveVoicePrefs();
       syncControlsUI();
-      speakJp("おはようございます！日本語の勉強をがんばりましょう！");
+      speakJp("妹は高校に通っています", { audioFile: SAMPLE_MP3 });
     });
 
     document.getElementById("voiceMainSelect").addEventListener("change", (e) => {
@@ -225,13 +317,13 @@
       syncControlsUI();
     });
     document.getElementById("btnTestMainVoice").addEventListener("click", (e) => {
-      speakJp("妹は高校に通っています。今日も楽しく勉強しましょう！", { btn: e.currentTarget });
+      speakJp("妹は高校に通っています", { audioFile: SAMPLE_MP3, btn: e.currentTarget });
     });
     document.getElementById("btnResetVoice").addEventListener("click", () => {
       voicePrefs = defaultPrefs();
       saveVoicePrefs();
       refreshVoiceList();
-      toastFn("已重設為最清亮日語女聲（清亮度 1.12 · 語速 0.75x）！");
+      toastFn("已重設為 NHK/VOICEPEAK 真人日語音檔（語速 0.85x）！");
     });
   }
 

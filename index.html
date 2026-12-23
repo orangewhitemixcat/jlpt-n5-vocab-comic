@@ -254,49 +254,53 @@
     </section>
   </div>
 
-  <!-- JAPANESE BRIGHT VOICE SETTINGS MODAL -->
+  <!-- JAPANESE AUDIO SETTINGS MODAL -->
   <div id="voiceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 id="voiceModalTitle" class="modal-title">🎙️ 日語清亮語音設定（ja-JP）</h3>
+        <h3 id="voiceModalTitle" class="modal-title">🎙️ 日語發音設定（NHK／VOICEPEAK）</h3>
         <button id="btnCloseVoice" type="button" class="comic-btn btn-close" aria-label="關閉">✕</button>
       </div>
       <p class="modal-desc">
-        自動優先挑選最清亮的日文女聲自然模型（如 Edge <strong>Nanami Online (Natural)</strong>、Chrome <strong>Google 日本語</strong>、Apple <strong>Kyoko</strong>），並預設慢速 <strong>0.75x</strong> 方便初學者聽清楚每個拍節。
+        預設直接播放 <strong>NHK／新明解標準東京腔單字 MP3</strong> 與 <strong>VOICEPEAK 清亮日語例句 MP3</strong>，即使手機或電腦未安裝日文語音包，也能發出 100% 道地清亮的日語發音！
       </p>
       <div class="modal-stack">
         <div class="voice-box box-sky">
-          <span class="voice-label" style="color:#0B7285">✨ 音色清亮度快速風格</span>
-          <div class="preset-row" id="voicePresetRow" role="group" aria-label="清亮度風格">
-            <button type="button" class="tier-chip active" data-vpreset="bright">☀️ 清亮活潑 (1.12)</button>
-            <button type="button" class="tier-chip" data-vpreset="crisp">✨ 超清亮高音 (1.22)</button>
-            <button type="button" class="tier-chip" data-vpreset="standard">🎙️ 標準原音 (1.00)</button>
+          <span class="voice-label" style="color:#0B7285">🎧 日語發音來源</span>
+          <div class="preset-row" id="voiceEngineRow" role="group" aria-label="日語發音來源">
+            <button type="button" class="tier-chip active" data-vengine="mp3-audio">🎧 NHK/VOICEPEAK 日語音檔（推薦）</button>
+            <button type="button" class="tier-chip" data-vengine="browser-tts">🗣️ 瀏覽器日語 TTS</button>
+          </div>
+          <div class="preset-row" id="voicePresetRow" style="margin-top:8px" role="group" aria-label="TTS 清亮度風格">
+            <button type="button" class="tier-chip active" data-vpreset="bright">☀️ 清亮 (1.12)</button>
+            <button type="button" class="tier-chip" data-vpreset="crisp">✨ 超清亮 (1.22)</button>
+            <button type="button" class="tier-chip" data-vpreset="standard">🎙️ 標準 (1.00)</button>
           </div>
         </div>
         <div class="voice-box box-mint">
-          <label for="voiceMainSelect" class="voice-label label-teal">🐕 日語主聲線（單字與例句朗讀）</label>
+          <label for="voiceMainSelect" class="voice-label label-teal">🐕 試聽日語發音（或切換瀏覽器 TTS 聲線）</label>
           <div class="voice-row">
             <select id="voiceMainSelect" class="comic-select flex-1"></select>
-            <button id="btnTestMainVoice" type="button" class="comic-btn btn-white-sm">▶ 試聽</button>
+            <button id="btnTestMainVoice" type="button" class="comic-btn btn-white-sm">▶ 試聽日語</button>
           </div>
         </div>
         <div class="voice-box box-gray">
           <div class="rate-head">
-            <label for="voicePitchRange" class="voice-label">音色清亮度（Pitch）</label>
+            <label for="voiceRateRange" class="voice-label">播放語速（單字與例句同步）</label>
+            <span id="voiceRateLabel" class="rate-val">0.85x</span>
+          </div>
+          <input id="voiceRateRange" type="range" min="0.55" max="1.15" step="0.05" value="0.85" class="rate-slider" />
+          <div class="rate-head" style="margin-top:8px">
+            <label for="voicePitchRange" class="voice-label">瀏覽器 TTS 清亮度（僅 TTS 模式生效）</label>
             <span id="voicePitchLabel" class="rate-val">1.12</span>
           </div>
           <input id="voicePitchRange" type="range" min="0.9" max="1.3" step="0.02" value="1.12" class="rate-slider" />
-          <div class="rate-head" style="margin-top:8px">
-            <label for="voiceRateRange" class="voice-label">朗讀語速（單字與例句同步）</label>
-            <span id="voiceRateLabel" class="rate-val">0.75x</span>
-          </div>
-          <input id="voiceRateRange" type="range" min="0.5" max="1.15" step="0.05" value="0.75" class="rate-slider" />
-          <div class="modal-note" style="margin-top:4px">預設清亮 1.12 ＋ 慢速 0.75x，「🐢 慢速」鍵為 0.58x</div>
+          <div class="modal-note" style="margin-top:4px">預設 0.85x 清晰慢速播放，「🐢 慢速」鍵為 0.65x</div>
         </div>
       </div>
       <div class="modal-foot">
-        <span id="voiceCountNote" class="modal-note">正在偵測瀏覽器日語聲線…</span>
-        <button id="btnResetVoice" type="button" class="comic-btn btn-white-sm">↺ 自動選最清亮日語聲線</button>
+        <span id="voiceCountNote" class="modal-note">已啟用 NHK/VOICEPEAK 日語音檔</span>
+        <button id="btnResetVoice" type="button" class="comic-btn btn-white-sm">↺ 重設預設</button>
       </div>
     </div>
   </div>

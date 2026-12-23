@@ -368,13 +368,13 @@
     const btnSpeak = document.getElementById("btnQuizSpeak");
     if (btnSpeak) {
       btnSpeak.addEventListener("click", (e) => {
-        window.JaAudioEngine.speakJp(t.kana || t.word, { btn: e.currentTarget });
+        window.JaAudioEngine.speakJp(t.kana || t.word, { audioFile: t.wordAudio, btn: e.currentTarget });
       });
     }
     const btnSlow = document.getElementById("btnQuizSpeakSlow");
     if (btnSlow) {
       btnSlow.addEventListener("click", (e) => {
-        window.JaAudioEngine.speakJp(t.kana || t.word, { rate: 0.58, btn: e.currentTarget });
+        window.JaAudioEngine.speakJp(t.kana || t.word, { audioFile: t.wordAudio, rate: 0.65, btn: e.currentTarget });
       });
     }
     const btnHint = document.getElementById("btnShowClozeHint");
@@ -387,7 +387,7 @@
 
     if (!answered && q.qtype === "listening") {
       setTimeout(() => {
-        window.JaAudioEngine.speakJp(t.kana || t.word);
+        window.JaAudioEngine.speakJp(t.kana || t.word, { audioFile: t.wordAudio });
       }, 120);
     }
 
@@ -401,7 +401,7 @@
             runState.score += 1;
             runState.combo += 1;
             if (runState.combo > runState.maxCombo) runState.maxCombo = runState.combo;
-            window.JaAudioEngine.speakJp(t.kana || t.word);
+            window.JaAudioEngine.speakJp(t.kana || t.word, { audioFile: t.wordAudio });
           } else {
             runState.combo = 0;
             runState.wrongItems.push(t);
@@ -449,7 +449,7 @@
                   <span style="margin-left:4px">${escapeHtml(w.accent)}</span>
                   <div style="color:var(--ink-soft);margin-top:2px">${escapeHtml(w.meaning)}</div>
                 </div>
-                <button type="button" class="comic-btn btn-white-sm" data-review-speak="${escapeHtml(w.kana || w.word)}">🔊 發音</button>
+                <button type="button" class="comic-btn btn-white-sm" data-review-speak="${escapeHtml(w.kana || w.word)}" data-review-audio="${escapeHtml(w.wordAudio || "")}">🔊 發音</button>
               </div>
             `
               )
@@ -483,7 +483,10 @@
     }
     body.querySelectorAll("button[data-review-speak]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        window.JaAudioEngine.speakJp(btn.getAttribute("data-review-speak"), { btn });
+        window.JaAudioEngine.speakJp(btn.getAttribute("data-review-speak"), {
+          audioFile: btn.getAttribute("data-review-audio"),
+          btn,
+        });
       });
     });
   }

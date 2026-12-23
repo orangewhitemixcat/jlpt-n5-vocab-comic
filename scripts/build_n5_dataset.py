@@ -340,6 +340,14 @@ def main() -> None:
         # 判斷第二欄是「第二例句」還是「反義詞/關聯詞」
         has_second_example = bool(ex2_jp and not rel_tag)
 
+        def extract_mp3(val: str) -> str:
+            m = re.search(r"\[sound:([^\]]+\.mp3)\]", val or "")
+            return m.group(1).strip() if m else ""
+
+        word_audio = extract_mp3(c[10])
+        ex1_audio = extract_mp3(c[16])
+        ex2_audio = extract_mp3(c[22]) if len(c) > 22 else ""
+
         words.append({
             "id": f"n5-{len(words) + 1:04d}",
             "word": word,
@@ -354,13 +362,16 @@ def main() -> None:
             "topic": topic,
             "meaning": meaning_zh,
             "note": note_jp,
+            "wordAudio": word_audio,
             "ex1Jp": ex1_jp,
             "ex1Furi": ex1_furi,
             "ex1Zh": ex1_zh,
+            "ex1Audio": ex1_audio,
             "relTag": rel_tag,
             "ex2Jp": ex2_jp if has_second_example else "",
             "ex2Furi": ex2_furi if has_second_example else "",
             "ex2Zh": ex2_zh if has_second_example else "",
+            "ex2Audio": ex2_audio if has_second_example else "",
             "relWord": ex2_jp if rel_tag else "",
             "relFuri": ex2_furi if rel_tag else "",
             "relZh": ex2_zh if rel_tag else "",
